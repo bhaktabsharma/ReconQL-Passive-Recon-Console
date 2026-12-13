@@ -48,7 +48,7 @@ html{ -webkit-text-size-adjust: 100%; }
 body{
   margin:0;
   background: var(--bg);
-  background-image: linear-gradient(180deg, #0D1319 0%, #0A0E13 340px);
+  background-image: var(--body-gradient);
   color: var(--text);
   font-family: 'Inter', system-ui, sans-serif;
   min-height: 100vh;
