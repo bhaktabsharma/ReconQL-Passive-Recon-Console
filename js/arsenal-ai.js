@@ -325,7 +325,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           app: profile.backendApp || 'bugbountyarsenal',
-          task: taskOverride || 'analyze',
+          task: taskOverride || 'explain',
           input: fullUserMsg.slice(0, 9500),
         }),
       });
