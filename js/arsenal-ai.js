@@ -129,14 +129,22 @@
 
   const profile = PROFILES[TOOL_ID] || PROFILES.bugbounty;
 
+  const DEFAULT_RENDER_URL = 'https://cyber-ai-backend-dh7o.onrender.com';
+
   function loadSettings() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed.renderUrl || parsed.renderUrl === 'https://cyber-ai-backend.onrender.com') {
+          parsed.renderUrl = DEFAULT_RENDER_URL;
+        }
+        return parsed;
+      }
     } catch (_) {}
     return {
       provider: 'render',
-      renderUrl: 'https://cyber-ai-backend.onrender.com',
+      renderUrl: DEFAULT_RENDER_URL,
       ollamaUrl: 'http://localhost:11434',
       ollamaModel: 'llama3.2',
       geminiKey: '',
@@ -301,7 +309,7 @@
     const fullUserMsg = userText + contextBlock;
 
     if (settings.provider === 'render') {
-      const base = (settings.renderUrl || 'https://cyber-ai-backend.onrender.com').replace(/\/+$/, '');
+      const base = (settings.renderUrl || DEFAULT_RENDER_URL).replace(/\/+$/, '');
       const res = await fetch(`${base}/api/ai`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -622,7 +630,7 @@
         </div>
         <div class="field" id="grpRender">
           <label>Cyber-AI-Backend Render URL</label>
-          <input id="inpRenderUrl" placeholder="https://cyber-ai-backend.onrender.com" />
+          <input id="inpRenderUrl" placeholder="https://cyber-ai-backend-dh7o.onrender.com" />
         </div>
         <div class="field" id="grpOllama">
           <label>Ollama URL &amp; Model</label>
@@ -755,7 +763,7 @@
 
   function syncSettingsUI() {
     $('selProvider').value = settings.provider || 'render';
-    $('inpRenderUrl').value = settings.renderUrl || 'https://cyber-ai-backend.onrender.com';
+    $('inpRenderUrl').value = settings.renderUrl || DEFAULT_RENDER_URL;
     $('inpOllamaUrl').value = settings.ollamaUrl || '';
     $('inpOllamaModel').value = settings.ollamaModel || '';
     $('inpGeminiKey').value = settings.geminiKey || '';
