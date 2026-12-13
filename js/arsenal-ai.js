@@ -218,15 +218,25 @@
     }
     if (inputVals.length) parts.push('User Inputs:\n' + inputVals.join('\n'));
 
-    const outputs = Array.from(document.querySelectorAll('pre, .output, .result, #output, #result, [data-output], main'));
+    const outputs = Array.from(
+      document.querySelectorAll(
+        'pre, .output, .result, #output, #result, [data-output], #payload-list, .payload-list, #content, .content, article, main'
+      )
+    );
     let outText = '';
     for (const el of outputs) {
       if (el.closest('#arsenal-ai-host')) continue;
       const t = (el.innerText || el.textContent || '').trim();
-      if (t && t.length > 20) outText += t.slice(0, 1200) + '\n';
-      if (outText.length >= 2200) break;
+      if (t && t.length > 20) outText += t.slice(0, 1800) + '\n';
+      if (outText.length >= 2500) break;
     }
-    if (outText) parts.push('Visible Content/Output:\n' + outText.slice(0, 2200));
+    if (!outText && document.body) {
+      const clone = document.body.cloneNode(true);
+      const aiHost = clone.querySelector('#arsenal-ai-host');
+      if (aiHost) aiHost.remove();
+      outText = (clone.innerText || clone.textContent || '').trim().slice(0, 2200);
+    }
+    if (outText) parts.push('Visible Content/Output:\n' + outText.slice(0, 2500));
 
     return parts.join('\n\n').slice(0, 3500);
   }
