@@ -74,8 +74,8 @@ Turn one or more target domains into ready-to-run search-operator queries across
 No installation needed.
 
 ```bash
-git clone https://github.com/<your-username>/reconql.git
-cd reconql
+git clone https://github.com/bhaktabsharma/ReconQL-Passive-Recon-Console.git
+cd ReconQL-Passive-Recon-Console
 open index.html   # or double-click it, or drag it into a browser tab
 ```
 
