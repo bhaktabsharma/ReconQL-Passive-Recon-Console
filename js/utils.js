@@ -145,7 +145,8 @@ function escapeHtml(str){
 }
 
 function csvEscape(str){
-  const s = String(str == null ? '' : str);
+  let s = String(str == null ? '' : str);
+  if(/^[\s\u0000-\u001f]*[=+@-]/.test(s)) s = `'${s}`;
   if(/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
   return s;
 }
@@ -160,6 +161,18 @@ function debounce(fn, delay){
 
 function uid(){
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;
+}
+
+function normalizeDomainTarget(value){
+  const raw = String(value || '').trim();
+  if(!raw || /[\s/@?#]/.test(raw) || raw.includes('://')) return null;
+  const wildcard = raw.startsWith('*.');
+  const host = wildcard ? raw.slice(2) : raw;
+  if(host.includes('*') || host.includes(':')) return null;
+  let ascii;
+  try{ ascii = new URL(`http://${host}`).hostname.toLowerCase().replace(/\.$/, ''); }catch(_){ return null; }
+  if(ascii.length > 253 || !ascii.includes('.') || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(ascii)) return null;
+  return `${wildcard ? '*.' : ''}${ascii}`;
 }
 
 function formatDate(ts){

@@ -51,7 +51,7 @@ function addHistory(entry){
 function openQuery(query, label, catId){
   const targets = currentTargets();
   const url = engineUrl(state.engine, query, state.dateFilter, state.customFrom, state.customTo);
-  window.open(url, '_blank', 'noopener');
+  window.open(url, '_blank', 'noopener,noreferrer');
   addHistory({ engine: state.engine, target: targets.join(', '), query, label, catId });
   if(state.activeCat === 'history') renderPanel();
   renderStats();
@@ -94,7 +94,7 @@ function removeFavorite(id){
 
 /* ---------- Domain input ---------- */
 function parseDomains(raw){
-  return [...new Set(raw.split(/[\n,]/).map(s=>s.trim()).filter(Boolean))];
+  return [...new Set(raw.split(/[\n,]/).map(normalizeDomainTarget).filter(Boolean))];
 }
 
 function renderDomainChips(){
@@ -290,7 +290,7 @@ function renderSidebar(){
   UTILITY_PANELS.forEach(p=>{
     const b = document.createElement('button');
     b.className = 'sidebar-tool-link' + (state.activeCat === p.id ? ' active' : '');
-    b.innerHTML = `<span class="dot"></span><span>${p.label}</span>`;
+    b.innerHTML = `<span class="dot"></span><span>${escapeHtml(p.label)}</span>`;
     b.title = p.label;
     b.addEventListener('click', ()=>{ state.activeCat = p.id; renderSidebar(); renderPanel(); });
     utilBlock.appendChild(b);
@@ -301,7 +301,7 @@ function renderSidebar(){
     const b = document.createElement('button');
     b.className = 'nav-item' + (state.activeCat === cat.id ? ' active' : '');
     const pinned = persist.pinnedCategories.includes(cat.id);
-    b.innerHTML = `<span class="num">${cat.num}</span><span>${cat.title}</span>`;
+    b.innerHTML = `<span class="num">${escapeHtml(cat.num || '—')}</span><span>${escapeHtml(cat.title)}</span>`;
     b.title = cat.title;
     b.addEventListener('click', ()=>{ state.activeCat = cat.id; renderSidebar(); renderPanel(); });
 
@@ -566,13 +566,16 @@ function importCustomPackJson(raw){
   const packs = Array.isArray(parsed) ? parsed : [parsed];
   let added = 0;
   packs.forEach(p=>{
-    if(!p || !p.title || !Array.isArray(p.dorks)) return;
-    const id = 'custom-' + (p.id || p.title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || uid();
+    if(!p || typeof p.title !== 'string' || !Array.isArray(p.dorks)) return;
+    if(p.title.length > 120 || p.dorks.length > 300) return;
+    if(p.dorks.some(d=>!d || typeof d.t !== 'string' || typeof d.q !== 'string' || d.t.length > 160 || d.q.length > 2000)) return;
+    const rawId = typeof p.id === 'string' ? p.id : p.title;
+    const id = 'custom-' + rawId.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || uid();
     const cat = {
       id, num: '—', title: String(p.title), signal: p.signal || 'med',
-      tags: Array.isArray(p.tags) ? p.tags : [],
-      note: p.note || 'Custom imported pack.',
-      falsePositives: p.falsePositives || 'Not documented for this custom pack.',
+      tags: Array.isArray(p.tags) ? p.tags.filter(t=>typeof t==='string').slice(0,30).map(t=>t.slice(0,60)) : [],
+      note: typeof p.note === 'string' ? p.note.slice(0,2000) : 'Custom imported pack.',
+      falsePositives: typeof p.falsePositives === 'string' ? p.falsePositives.slice(0,2000) : 'Not documented for this custom pack.',
       dorks: p.dorks.filter(d=>d && d.t && d.q).map(d=>({ t: String(d.t), desc: d.desc || '', q: String(d.q) })),
     };
     if(!cat.dorks.length) return;
@@ -820,8 +823,8 @@ function renderFindingsPanel(panel){
           <div class="finding-target">${escapeHtml(f.target)}</div>
         </div>
         <div style="display:flex; gap:6px;">
-          <span class="pill sev-${f.severity}">${f.severity}</span>
-          <span class="pill">${f.status}</span>
+          <span class="pill sev-${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span>
+          <span class="pill">${escapeHtml(f.status)}</span>
         </div>
       </div>
       ${f.notes ? `<div class="finding-notes">${escapeHtml(f.notes)}</div>` : ''}
@@ -1023,7 +1026,7 @@ function renderCategoryPanel(panel){
 
   const head = document.createElement('div');
   head.className = 'panel-head';
-  head.innerHTML = `<div><h2>${cat.num} — ${cat.title}</h2><p>${cat.note}</p></div>`;
+  head.innerHTML = `<div><h2>${escapeHtml(cat.num || '—')} — ${escapeHtml(cat.title)}</h2><p>${escapeHtml(cat.note || '')}</p></div>`;
 
   const right = document.createElement('div');
   right.className = 'panel-head-right';
@@ -1110,7 +1113,7 @@ function renderCategoryPanel(panel){
       const ghA = document.createElement('button');
       ghA.className = 'btn ghost'; ghA.type = 'button'; ghA.textContent = 'GitHub code search ↗';
       ghA.addEventListener('click', ()=>{
-        window.open(githubCodeUrl(query), '_blank', 'noopener');
+        window.open(githubCodeUrl(query), '_blank', 'noopener,noreferrer');
         addHistory({ engine:'github', target: targets.join(', '), query, label: d.t, catId: cat.id });
       });
       actions.appendChild(ghA);
@@ -1179,7 +1182,7 @@ function runCategoryBatch(cat, count){
     setTimeout(()=>{
       const query = d.q(c);
       const url = engineUrl(state.engine, query, state.dateFilter, state.customFrom, state.customTo);
-      window.open(url, '_blank', 'noopener');
+      window.open(url, '_blank', 'noopener,noreferrer');
       addHistory({ engine: state.engine, target: currentTargets().join(', '), query, label: d.t, catId: cat.id });
       if(i === list.length - 1){ renderStats(); if(state.activeCat==='history') renderPanel(); }
     }, i * state.openDelay);
@@ -1335,12 +1338,12 @@ function renderGithubPanel(panel){
   document.getElementById('ghCopy').addEventListener('click', (e)=> copyWithFeedback(document.getElementById('ghQuery').textContent, e.currentTarget));
   document.getElementById('ghOpenCode').addEventListener('click', ()=>{
     const q = rebuild();
-    window.open(githubSearchUrl(q, 'code'), '_blank', 'noopener');
+    window.open(githubSearchUrl(q, 'code'), '_blank', 'noopener,noreferrer');
     addHistory({ engine:'github', target: currentTargets().join(', '), query:q, label:'GitHub code search', catId:'github' });
   });
   document.getElementById('ghOpenCommits').addEventListener('click', ()=>{
     const q = rebuild();
-    window.open(githubSearchUrl(q, 'commits'), '_blank', 'noopener');
+    window.open(githubSearchUrl(q, 'commits'), '_blank', 'noopener,noreferrer');
     addHistory({ engine:'github', target: currentTargets().join(', '), query:q, label:'GitHub commit search', catId:'github' });
   });
 
@@ -1486,6 +1489,7 @@ function snapshotSession(name){
 
 function saveSession(name){
   const s = snapshotSession(name);
+  s.schemaVersion = 1;
   persist.sessions[s.id] = s;
   savePersist(persist);
   showToast(`Session "${s.name}" saved.`);
@@ -1548,7 +1552,7 @@ function deleteSession(id){
 function exportSessionJSON(id){
   const s = persist.sessions[id];
   if(!s) return;
-  downloadFile(`reconql-session-${s.name.replace(/[^a-z0-9_-]/gi,'_')}.json`, JSON.stringify(s, null, 2), 'application/json');
+  downloadFile(`reconql-session-${s.name.replace(/[^a-z0-9_-]/gi,'_')}.json`, JSON.stringify({ schemaVersion: 1, ...s }, null, 2), 'application/json');
 }
 
 function importSessionFromFile(file){
@@ -1556,6 +1560,10 @@ function importSessionFromFile(file){
   reader.onload = ()=>{
     try{
       const parsed = JSON.parse(reader.result);
+      if(!parsed || (parsed.schemaVersion != null && parsed.schemaVersion !== 1) || typeof parsed.name !== 'string' || !Array.isArray(parsed.domains) || !Array.isArray(parsed.favorites)){
+        showToast('Unsupported session schema. Expected ReconQL session version 1.', 'warn');
+        return;
+      }
       const s = { ...parsed, id: uid(), savedAt: Date.now() };
       if(!s.name) s.name = 'Imported session';
       persist.sessions[s.id] = s;

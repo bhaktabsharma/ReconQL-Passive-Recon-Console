@@ -3,7 +3,9 @@
    All localStorage read/write goes through here. One JSON blob, one key.
    ========================================================================== */
 
-const STORAGE_KEY = 'reconql_state_v1';
+const STORAGE_KEY = 'reconql_state_v2';
+const LEGACY_STORAGE_KEY = 'reconql_state_v1';
+const STORAGE_VERSION = 2;
 
 function defaultPersist(){
   return {
@@ -23,22 +25,24 @@ function defaultPersist(){
 
 function loadPersist(){
   try{
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if(!raw) return defaultPersist();
     const parsed = JSON.parse(raw);
+    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultPersist();
     const base = defaultPersist();
     return Object.assign(base, parsed, {
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : base.favorites,
       history: Array.isArray(parsed.history) ? parsed.history : base.history,
       workflow: parsed.workflow && Array.isArray(parsed.workflow.completed) ? parsed.workflow : base.workflow,
       checklist: parsed.checklist && Array.isArray(parsed.checklist.checked) ? parsed.checklist : base.checklist,
-      sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : base.sessions,
+      sessions: parsed.sessions && typeof parsed.sessions === 'object' && !Array.isArray(parsed.sessions) ? parsed.sessions : base.sessions,
       findings: Array.isArray(parsed.findings) ? parsed.findings : base.findings,
       timeline: Array.isArray(parsed.timeline) ? parsed.timeline : base.timeline,
       recentTargets: Array.isArray(parsed.recentTargets) ? parsed.recentTargets : base.recentTargets,
       pinnedCategories: Array.isArray(parsed.pinnedCategories) ? parsed.pinnedCategories : base.pinnedCategories,
       customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : base.customCategories,
       ui: parsed.ui && typeof parsed.ui === 'object' ? Object.assign({}, base.ui, parsed.ui) : base.ui,
+      schemaVersion: STORAGE_VERSION,
     });
   }catch(e){
     console.warn('ReconQL: could not read saved data, starting fresh.', e);
@@ -48,6 +52,7 @@ function loadPersist(){
 
 function savePersist(persist){
   try{
+    persist.schemaVersion = STORAGE_VERSION;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(persist));
     return true;
   }catch(e){

@@ -22,6 +22,16 @@ let state = {
 
 let persist = loadPersist();
 
+document.getElementById('clearLocalDataBtn').addEventListener('click', ()=>{
+  if(!confirm('Clear all ReconQL local data, including saved sessions, findings, custom packs, and AI settings? This cannot be undone.')) return;
+  try{
+    localStorage.removeItem('reconql_state_v1');
+    localStorage.removeItem('reconql_state_v2');
+    localStorage.removeItem('arsenal_ai_settings_v1');
+  }catch(e){ console.warn('ReconQL: local data could not be cleared.', e); }
+  location.reload();
+});
+
 function currentTargets(){
   if(state.domains.length === 0) return [DEFAULT_TARGET];
   if(state.viewDomain !== 'all') return [state.viewDomain];
@@ -30,7 +40,10 @@ function currentTargets(){
 
 /* ---------- Domain input ---------- */
 document.getElementById('domainInput').addEventListener('input', debounce((e)=>{
+  const rawTargets = e.target.value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
   state.domains = parseDomains(e.target.value);
+  const rejected = rawTargets.filter(target=>!normalizeDomainTarget(target)).length;
+  if(rejected > 0) showToast(`${rejected} malformed target${rejected===1?' was':'s were'} ignored. Enter domain names only, not URLs.`, 'warn');
   if(state.viewDomain !== 'all' && !state.domains.includes(state.viewDomain)) state.viewDomain = 'all';
   state.domains.forEach(addRecentTarget);
   renderDomainChips();

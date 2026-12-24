@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bhaktabsharma.github.io/ReconQL-Passive-Recon-Console/schemas/finding.schema.json",
+  "title": "ReconQL Finding",
+  "type": "object",
+  "required": ["target", "title", "severity", "status", "tags", "notes"],
+  "properties": {
+    "target": { "type": "string", "maxLength": 253 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "severity": { "enum": ["Info", "Low", "Medium", "High", "Critical"] },
+    "status": { "enum": ["Open", "Confirmed", "Duplicate", "Not Applicable", "Reported", "Resolved"] },
+    "tags": { "type": "array", "items": { "type": "string", "maxLength": 100 } },
+    "notes": { "type": "string", "maxLength": 20000 }
+  },
+  "additionalProperties": true
+}

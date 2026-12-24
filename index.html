@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.openai.com https://generativelanguage.googleapis.com https://cyber-ai-backend-dh7o.onrender.com http://localhost:11434; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>ReconQL — Bug Bounty Recon Console</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,6 +13,7 @@
 <div class="shell">
 
   <header class="topbar">
+    <p class="scope-notice">Use only with explicit authorization. Search queries open third-party search services; review your program scope before use.</p>
     <div class="brand-row">
       <div class="brand">
         <div class="brand-mark">Q</div>
@@ -26,6 +28,7 @@
         <div class="accent-picker" id="accentPicker"></div>
         <button class="icon-btn" id="paletteBtn" type="button" title="Command palette (Ctrl+K)">⌘K Search</button>
         <button class="icon-btn" id="helpBtn" type="button" title="Keyboard shortcuts (Ctrl+/)">? Shortcuts</button>
+        <button class="icon-btn" id="clearLocalDataBtn" type="button">Clear local data</button>
       </div>
     </div>
 

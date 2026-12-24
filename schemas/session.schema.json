@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bhaktabsharma.github.io/ReconQL-Passive-Recon-Console/schemas/session.schema.json",
+  "title": "ReconQL Session",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "savedAt", "domains", "favorites"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string" },
+    "name": { "type": "string", "maxLength": 200 },
+    "savedAt": { "type": "integer", "minimum": 0 },
+    "domains": { "type": "array", "items": { "type": "string" } },
+    "favorites": { "type": "array", "items": { "type": "object" } },
+    "engine": { "enum": ["google", "bing", "ddg"] }
+  },
+  "additionalProperties": true
+}
