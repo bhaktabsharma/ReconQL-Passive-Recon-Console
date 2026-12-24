@@ -2,22 +2,20 @@
    ReconQL — style.css
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
 :root{
-  --bg: #0A0E13;
-  --panel: #10151C;
-  --panel-2: #141B24;
+  --bg: #0A0E14;
+  --panel: #121923;
+  --panel-2: #182230;
   --card: #131922;
   --border: #212B37;
   --border-soft: #1A222C;
   --text: #E8EDF2;
   --text-dim: #8996A5;
   --text-faint: #57626F;
-  --accent: #39C7B8;
-  --accent-dim: #2B9C90;
-  --accent-soft: rgba(57,199,184,0.12);
-  --amber: #E3A73B;
+  --accent: #38BDF8;
+  --accent-dim: #1688BB;
+  --accent-soft: rgba(56,189,248,0.12);
+  --amber: #F2B84B;
   --amber-soft: rgba(227,167,59,0.12);
   --gray-soft: rgba(137,150,165,0.12);
   --code-bg: #0D1219;
@@ -27,7 +25,7 @@
 }
 
 html[data-theme="light"]{
-  --bg: #F4F5F7;
+  --bg: #F6F8FB;
   --panel: #FFFFFF;
   --panel-2: #F0F1F4;
   --card: #FFFFFF;
@@ -40,11 +38,12 @@ html[data-theme="light"]{
   --gray-soft: rgba(92,103,115,0.08);
   --code-bg: #F3F4F6;
   --code-text: #2A313A;
-  --body-gradient: linear-gradient(180deg, #FFFFFF 0%, #F4F5F7 340px);
+  --body-gradient: linear-gradient(180deg, #FFFFFF 0%, #F6F8FB 340px);
 }
 
 *{ box-sizing: border-box; }
 html{ -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{ scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
 body{
   margin:0;
   background: var(--bg);
@@ -62,6 +61,7 @@ a{ color: inherit; }
 button{ font-family: inherit; }
 
 .shell{ max-width: 1400px; margin: 0 auto; padding: 0 22px 60px; }
+.scope-notice{ margin:0 0 8px; color:var(--text-dim); font-size:12px; }
 
 /* ---------- Toasts ---------- */
 .toast-container{

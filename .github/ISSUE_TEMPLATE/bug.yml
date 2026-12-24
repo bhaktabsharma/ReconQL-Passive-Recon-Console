@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible ReconQL issue
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Do not include credentials or private target data.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
