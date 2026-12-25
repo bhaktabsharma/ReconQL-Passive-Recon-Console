@@ -20,7 +20,8 @@ jobs:
       - name: Check JavaScript syntax
         run: find js test scripts -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Check Markdown links
-        run: npx --yes markdown-link-check@3.12.2 README.md CONTRIBUTING.md SECURITY.md docs/queries.md
+        # Buy Me a Coffee rejects automated requests with 403; ignore only that URL.
+        run: npx --yes markdown-link-check@3.12.2 --config .markdown-link-check.json README.md CONTRIBUTING.md SECURITY.md docs/queries.md
 
   secrets:
     runs-on: ubuntu-latest
