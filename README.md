@@ -53,9 +53,11 @@ The optional assistant starts disabled. Choosing a provider opts in to using it;
 
 ## Limitations
 
-Search indexes and operator support vary by engine. ReconQL does not scrape search engines or verify results. Use it only for targets you are authorized to assess. Target validation rejects URL-shaped inputs and accepts DNS names, IDNs, and wildcard names; it does not enforce a program allowlist or exclusion list.
+Search indexes and operator support vary by engine. ReconQL does not scrape search engines or verify results. Use it only for targets you are authorized to assess. Target validation rejects URL-shaped inputs and accepts DNS names, IDNs, and wildcard names. Optional allowlist and exclusion rules warn when an entered target does not match; they do not verify ownership or block use.
 
 Full generated query reference: [docs/queries.md](docs/queries.md).
+
+Saved sessions and findings can be previewed before JSON, CSV, or Markdown export. JSON, CSV, and Markdown imports are schema-version checked where the format carries a version, then previewed before being added.
 
 ## Contributing
 

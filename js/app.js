@@ -38,12 +38,16 @@ function currentTargets(){
   return state.domains;
 }
 
+document.getElementById('scopeAllowlist').value = (persist.scope.allowlist || []).join('\n');
+document.getElementById('scopeExclusions').value = (persist.scope.exclusions || []).join('\n');
+
 /* ---------- Domain input ---------- */
 document.getElementById('domainInput').addEventListener('input', debounce((e)=>{
   const rawTargets = e.target.value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
   state.domains = parseDomains(e.target.value);
   const rejected = rawTargets.filter(target=>!normalizeDomainTarget(target)).length;
   if(rejected > 0) showToast(`${rejected} malformed target${rejected===1?' was':'s were'} ignored. Enter domain names only, not URLs.`, 'warn');
+  renderScopeWarnings();
   if(state.viewDomain !== 'all' && !state.domains.includes(state.viewDomain)) state.viewDomain = 'all';
   state.domains.forEach(addRecentTarget);
   renderDomainChips();
@@ -53,6 +57,13 @@ document.getElementById('domainInput').addEventListener('input', debounce((e)=>{
   renderPanel();
   renderBuilder();
 }, 150));
+
+['scopeAllowlist','scopeExclusions'].forEach(id=>document.getElementById(id).addEventListener('input', debounce((e)=>{
+  const key = id === 'scopeAllowlist' ? 'allowlist' : 'exclusions';
+  persist.scope[key] = parseScopeRules(e.target.value);
+  savePersist(persist);
+  renderScopeWarnings();
+}, 180)));
 
 /* ---------- Engine toggle ---------- */
 document.getElementById('engineOptions').addEventListener('click', (e)=>{
@@ -121,7 +132,7 @@ document.getElementById('paletteBtn').addEventListener('click', openCommandPalet
 document.getElementById('commandPalette').addEventListener('click', (e)=>{
   if(e.target.id === 'commandPalette') closeCommandPalette();
 });
-document.getElementById('paletteInput').addEventListener('input', (e)=> filterCommandResults(e.target.value));
+document.getElementById('paletteInput').addEventListener('input', debounce((e)=> filterCommandResults(e.target.value), 120));
 document.getElementById('paletteInput').addEventListener('keydown', (e)=>{
   if(e.key === 'ArrowDown'){
     e.preventDefault();
@@ -148,6 +159,9 @@ document.getElementById('importSessionFile').addEventListener('change', (e)=>{
   if(file) importSessionFromFile(file);
   e.target.value = '';
 });
+document.getElementById('importFindingFile').addEventListener('change', (e)=>{
+  const file=e.target.files[0]; if(file) importFindingsFromFile(file); e.target.value='';
+});
 
 document.getElementById('customPackFile').addEventListener('change', (e)=>{
   const file = e.target.files[0];
@@ -173,6 +187,12 @@ function toggleHelpModal(force){
 document.getElementById('helpModalClose').addEventListener('click', ()=> toggleHelpModal(false));
 document.getElementById('helpModal').addEventListener('click', (e)=>{
   if(e.target.id === 'helpModal') toggleHelpModal(false);
+});
+['previewClose','previewCancel'].forEach(id=>document.getElementById(id).addEventListener('click', closePreview));
+document.getElementById('previewModal').addEventListener('click', e=>{ if(e.target.id==='previewModal') closePreview(); });
+document.getElementById('previewConfirm').addEventListener('click', ()=>{
+  if(typeof pendingPreviewAction === 'function') pendingPreviewAction();
+  closePreview();
 });
 document.getElementById('helpBtn').addEventListener('click', ()=> toggleHelpModal(true));
 
@@ -222,7 +242,8 @@ document.addEventListener('keydown', (e)=>{
 
 /* ---------- Init ---------- */
 function init(){
-  document.getElementById('layoutRoot').classList.toggle('sidebar-collapsed', !!persist.ui.sidebarCollapsed);
+  const mobile = window.matchMedia && window.matchMedia('(max-width: 860px)').matches;
+  document.getElementById('layoutRoot').classList.toggle('sidebar-collapsed', mobile || !!persist.ui.sidebarCollapsed);
   applyTheme(persist.ui.theme || 'dark');
   if(window.matchMedia){
     window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()=>{

@@ -19,6 +19,7 @@ function defaultPersist(){
     recentTargets: [],        // [ 'example.com', ... ] most-recent-first
     pinnedCategories: [],     // [ 'subdomains', ... ]
     customCategories: [],     // [ { id, title, note, dorks:[{t, q:string-template}] } ]
+    scope: { allowlist: [], exclusions: [] },
     ui: { sidebarCollapsed: false, accent: 'teal', theme: 'dark' },
   };
 }
@@ -41,6 +42,10 @@ function loadPersist(){
       recentTargets: Array.isArray(parsed.recentTargets) ? parsed.recentTargets : base.recentTargets,
       pinnedCategories: Array.isArray(parsed.pinnedCategories) ? parsed.pinnedCategories : base.pinnedCategories,
       customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : base.customCategories,
+      scope: parsed.scope && typeof parsed.scope === 'object' ? {
+        allowlist: Array.isArray(parsed.scope.allowlist) ? parsed.scope.allowlist.filter(x=>typeof x==='string') : [],
+        exclusions: Array.isArray(parsed.scope.exclusions) ? parsed.scope.exclusions.filter(x=>typeof x==='string') : [],
+      } : base.scope,
       ui: parsed.ui && typeof parsed.ui === 'object' ? Object.assign({}, base.ui, parsed.ui) : base.ui,
       schemaVersion: STORAGE_VERSION,
     });

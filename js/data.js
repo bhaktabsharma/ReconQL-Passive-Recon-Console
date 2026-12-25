@@ -438,6 +438,8 @@ function detectOperators(query){
 function validateQueryForEngine(query, engine){
   if(engine === 'github') return [];
   const warnings = [];
+  const lengthWarning = queryLengthWarning(query, engine);
+  if(lengthWarning) warnings.push(lengthWarning);
   detectOperators(query).forEach(info=>{
     const support = info[engine];
     if(support === 'dead'){

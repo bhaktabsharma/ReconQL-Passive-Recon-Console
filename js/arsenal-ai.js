@@ -496,7 +496,7 @@
       .panel {
         position: fixed; bottom: 74px; right: 20px; z-index: 2147483000;
         width: min(450px, calc(100vw - 24px)); height: min(650px, calc(100vh - 96px));
-        background: rgba(11,17,32,0.97); backdrop-filter: blur(16px);
+        background: #0b1120;
         color: #e2e8f0; border: 1px solid rgba(148,163,184,0.22); border-radius: 16px;
         display: none; flex-direction: column; overflow: hidden;
         box-shadow: 0 28px 70px rgba(0,0,0,0.72);
@@ -678,7 +678,7 @@
         <div class="suite-links">
           <strong>bhaktabsharma Security Suite</strong>
           <div class="suite-grid">
-            ${SUITE_LINKS.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join('')}
+            ${SUITE_LINKS.map((s) => `<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.label}</a>`).join('')}
           </div>
         </div>
       </div>
@@ -768,7 +768,9 @@
 
     const thinking = document.createElement('div');
     thinking.className = 'msg assistant thinking';
-    thinking.innerHTML = `<span class="pulse"></span><span>Analyzing with ${settings.provider === 'render' ? 'Cyber-AI-Backend (may wake if idle)' : settings.provider}...</span>`;
+    const pulse = document.createElement('span'); pulse.className = 'pulse';
+    const label = document.createElement('span'); label.textContent = `Analyzing with ${settings.provider === 'render' ? 'Cyber-AI-Backend (may wake if idle)' : settings.provider}...`;
+    thinking.append(pulse,label);
     msgsEl.appendChild(thinking);
     msgsEl.scrollTop = msgsEl.scrollHeight;
 

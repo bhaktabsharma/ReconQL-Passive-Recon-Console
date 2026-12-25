@@ -18,7 +18,7 @@ jobs:
           node-version: 20
       - run: npm test
       - name: Check JavaScript syntax
-        run: for file in js/*.js test/*.js scripts/*.js; do node --check "$file"; done
+        run: find js test scripts -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Check Markdown links
         run: npx --yes markdown-link-check@3.12.2 README.md CONTRIBUTING.md SECURITY.md docs/queries.md
 
