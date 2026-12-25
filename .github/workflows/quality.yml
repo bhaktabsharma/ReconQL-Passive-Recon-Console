@@ -1,0 +1,34 @@
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - name: Check JavaScript syntax
+        run: find js test scripts -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Check Markdown links
+        # Buy Me a Coffee rejects automated requests with 403; ignore only that URL.
+        run: npx --yes markdown-link-check@3.12.2 --config .markdown-link-check.json README.md CONTRIBUTING.md SECURITY.md docs/queries.md
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

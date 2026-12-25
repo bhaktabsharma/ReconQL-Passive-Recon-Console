@@ -129,22 +129,25 @@
 
   const profile = PROFILES[TOOL_ID] || PROFILES.bugbounty;
 
-  const DEFAULT_RENDER_URL = 'https://cyber-ai-backend-dh7o.onrender.com';
+  const DEFAULT_RENDER_URL = '';
 
   function loadSettings() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (!parsed.renderUrl || parsed.renderUrl === 'https://cyber-ai-backend.onrender.com') {
-          parsed.renderUrl = DEFAULT_RENDER_URL;
+        if (!parsed.aiOptIn) parsed.provider = 'disabled';
+        if (!parsed.rememberKeys && (parsed.geminiKey || parsed.openaiKey)) {
+          const memoryKeys = { geminiKey: parsed.geminiKey || '', openaiKey: parsed.openaiKey || '' };
+          saveSettings({ ...parsed, ...memoryKeys, rememberKeys: false });
+          Object.assign(parsed, memoryKeys);
         }
         return parsed;
       }
     } catch (_) {}
     return {
-      provider: 'render',
-      renderUrl: DEFAULT_RENDER_URL,
+      provider: 'disabled',
+      renderUrl: '',
       ollamaUrl: 'http://localhost:11434',
       ollamaModel: 'llama3.2',
       geminiKey: '',
@@ -157,7 +160,12 @@
 
   function saveSettings(s) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      const stored = { ...s };
+      if (!stored.rememberKeys) {
+        stored.geminiKey = '';
+        stored.openaiKey = '';
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     } catch (_) {}
   }
 
@@ -167,7 +175,7 @@
   let isOpen = false;
   let isExpanded = false;
   let showSettings = false;
-  let includeContext = true;
+  let includeContext = false;
   let isBusy = false;
 
   window.ArsenalAI = {
@@ -307,6 +315,9 @@
   }
 
   async function callLLM(userText, ctxText, taskOverride) {
+    if (settings.provider === 'disabled') {
+      throw new Error('AI is disabled. Choose a provider in Settings to enable it.');
+    }
     if (settings.provider === 'offline') {
       return runOfflineAnalyzer(userText, ctxText);
     }
@@ -319,15 +330,14 @@
     const fullUserMsg = userText + contextBlock;
 
     if (settings.provider === 'render') {
-      const base = (settings.renderUrl || DEFAULT_RENDER_URL).replace(/\/+$/, '');
+      const base = (settings.renderUrl || '').trim().replace(/\/+$/, '');
+      if (!base) throw new Error('Set a backend URL in Settings before sending data.');
+      const payload = { app: profile.backendApp || 'bugbountyarsenal', task: taskOverride || 'explain', input: fullUserMsg.slice(0, 9500) };
+      if (!confirm(`Send this payload to ${base}/api/ai?\n\n${JSON.stringify(payload, null, 2)}`)) return 'Send cancelled.';
       const res = await fetch(`${base}/api/ai`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          app: profile.backendApp || 'bugbountyarsenal',
-          task: taskOverride || 'explain',
-          input: fullUserMsg.slice(0, 9500),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -338,18 +348,20 @@
 
     if (settings.provider === 'ollama') {
       const base = (settings.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
+      const payload = {
+        model: settings.ollamaModel || 'llama3.2',
+        stream: false,
+        messages: [
+          { role: 'system', content: profile.systemPrompt },
+          ...messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+          { role: 'user', content: fullUserMsg },
+        ],
+      };
+      if (!confirm(`Send this payload to ${base}/api/chat?\n\n${JSON.stringify(payload, null, 2)}`)) return 'Send cancelled.';
       const res = await fetch(`${base}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: settings.ollamaModel || 'llama3.2',
-          stream: false,
-          messages: [
-            { role: 'system', content: profile.systemPrompt },
-            ...messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
-            { role: 'user', content: fullUserMsg },
-          ],
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(`Ollama error (${res.status}). Ensure Ollama is running with OLLAMA_ORIGINS="*".`);
       const data = await res.json();
@@ -359,14 +371,13 @@
     if (settings.provider === 'gemini') {
       if (!settings.geminiKey) throw new Error('Gemini API key is missing. Add it in ⚙ Settings.');
       const model = settings.geminiModel || 'gemini-2.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const payload = { systemInstruction: { parts: [{ text: profile.systemPrompt }] }, contents: [{ role: 'user', parts: [{ text: fullUserMsg }] }] };
+      if (!confirm(`Send this payload to ${url}? Your API key will be sent in a request header.\n\n${JSON.stringify(payload, null, 2)}`)) return 'Send cancelled.';
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: profile.systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: fullUserMsg }] }],
-        }),
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.geminiKey },
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const errText = await res.text();
@@ -387,6 +398,8 @@
       const endpoint = settings.openaiUrl || 'https://api.openai.com/v1/chat/completions';
       const headers = { 'Content-Type': 'application/json' };
       if (settings.openaiKey) headers['Authorization'] = `Bearer ${settings.openaiKey}`;
+      const payload = { model: settings.openaiModel || 'gpt-4o-mini', messages: [{ role: 'system', content: profile.systemPrompt }, ...messages.slice(-6).map((m) => ({ role: m.role, content: m.content })), { role: 'user', content: fullUserMsg }] };
+      if (!confirm(`Send this payload to ${endpoint}?\n\n${JSON.stringify(payload, null, 2)}`)) return 'Send cancelled.';
       const res = await fetch(endpoint, {
         method: 'POST',
         headers,
@@ -483,7 +496,7 @@
       .panel {
         position: fixed; bottom: 74px; right: 20px; z-index: 2147483000;
         width: min(450px, calc(100vw - 24px)); height: min(650px, calc(100vh - 96px));
-        background: rgba(11,17,32,0.97); backdrop-filter: blur(16px);
+        background: #0b1120;
         color: #e2e8f0; border: 1px solid rgba(148,163,184,0.22); border-radius: 16px;
         display: none; flex-direction: column; overflow: hidden;
         box-shadow: 0 28px 70px rgba(0,0,0,0.72);
@@ -618,7 +631,7 @@
       </div>
 
       <div class="ctx-bar" id="ctxBar">
-        <label><input type="checkbox" id="chkContext" checked /> Include active tool data (<span id="ctxLen">0</span> chars)</label>
+        <label><input type="checkbox" id="chkContext" /> Include active tool data (<span id="ctxLen">0</span> chars)</label>
         <button class="icon-btn" id="btnRefreshCtx" style="padding:2px 7px;font-size:10px;">Refresh</button>
       </div>
 
@@ -631,6 +644,7 @@
         <div class="field">
           <label>AI Provider</label>
           <select id="selProvider">
+            <option value="disabled">Disabled (no AI requests)</option>
             <option value="render">Cyber-AI-Backend (Render + OpenRouter)</option>
             <option value="offline">Offline Smart Analyzer (Zero Network)</option>
             <option value="ollama">Local Ollama (http://localhost:11434)</option>
@@ -658,12 +672,13 @@
           <input id="inpOpenaiKey" type="password" placeholder="sk-... (optional for custom proxy)" />
           <input id="inpOpenaiModel" placeholder="gpt-4o-mini" />
         </div>
+        <div class="privacy-note"><label><input type="checkbox" id="chkRememberKeys" /> Remember API keys on this device</label><br>Keys are kept in memory by default. Remembering stores them in browser localStorage, where anyone with access to this browser profile can read them.</div>
         <button class="send-btn" id="btnSaveSettings" style="padding:10px;">Save &amp; Return to Chat</button>
 
         <div class="suite-links">
           <strong>bhaktabsharma Security Suite</strong>
           <div class="suite-grid">
-            ${SUITE_LINKS.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join('')}
+            ${SUITE_LINKS.map((s) => `<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.label}</a>`).join('')}
           </div>
         </div>
       </div>
@@ -711,7 +726,8 @@
     if (role !== 'error') messages.push({ role, content });
     const div = document.createElement('div');
     div.className = `msg ${isError ? 'error' : role}`;
-    div.innerHTML = role === 'user' ? content.replace(/</g, '&lt;') : renderMarkdown(content);
+    if (role === 'user') div.textContent = content;
+    else div.innerHTML = renderMarkdown(content);
     if (role === 'assistant' && !isError) {
       const foot = document.createElement('div');
       foot.className = 'msg-foot';
@@ -752,7 +768,9 @@
 
     const thinking = document.createElement('div');
     thinking.className = 'msg assistant thinking';
-    thinking.innerHTML = `<span class="pulse"></span><span>Analyzing with ${settings.provider === 'render' ? 'Cyber-AI-Backend (may wake if idle)' : settings.provider}...</span>`;
+    const pulse = document.createElement('span'); pulse.className = 'pulse';
+    const label = document.createElement('span'); label.textContent = `Analyzing with ${settings.provider === 'render' ? 'Cyber-AI-Backend (may wake if idle)' : settings.provider}...`;
+    thinking.append(pulse,label);
     msgsEl.appendChild(thinking);
     msgsEl.scrollTop = msgsEl.scrollHeight;
 
@@ -772,8 +790,8 @@
   }
 
   function syncSettingsUI() {
-    $('selProvider').value = settings.provider || 'render';
-    $('inpRenderUrl').value = settings.renderUrl || DEFAULT_RENDER_URL;
+    $('selProvider').value = settings.provider || 'disabled';
+    $('inpRenderUrl').value = settings.renderUrl || '';
     $('inpOllamaUrl').value = settings.ollamaUrl || '';
     $('inpOllamaModel').value = settings.ollamaModel || '';
     $('inpGeminiKey').value = settings.geminiKey || '';
@@ -781,6 +799,7 @@
     $('inpOpenaiUrl').value = settings.openaiUrl || '';
     $('inpOpenaiKey').value = settings.openaiKey || '';
     $('inpOpenaiModel').value = settings.openaiModel || '';
+    $('chkRememberKeys').checked = !!settings.rememberKeys;
     $('providerBadge').textContent = settings.provider || 'render';
 
     const p = $('selProvider').value;
@@ -817,6 +836,7 @@
   $('btnSaveSettings').addEventListener('click', () => {
     settings = {
       provider: $('selProvider').value,
+      aiOptIn: $('selProvider').value !== 'disabled',
       renderUrl: $('inpRenderUrl').value.trim(),
       ollamaUrl: $('inpOllamaUrl').value.trim(),
       ollamaModel: $('inpOllamaModel').value.trim(),
@@ -825,6 +845,7 @@
       openaiUrl: $('inpOpenaiUrl').value.trim(),
       openaiKey: $('inpOpenaiKey').value.trim(),
       openaiModel: $('inpOpenaiModel').value.trim(),
+      rememberKeys: $('chkRememberKeys').checked,
     };
     saveSettings(settings);
     $('providerBadge').textContent = settings.provider;

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bhaktabsharma.github.io/ReconQL-Passive-Recon-Console/schemas/catalog.schema.json",
+  "title": "ReconQL category catalog",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "title", "dorks"],
+    "properties": {
+      "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+      "title": { "type": "string", "minLength": 1 },
+      "dorks": { "type": "array", "items": { "type": "object", "required": ["t", "q"], "properties": { "t": { "type": "string" }, "q": { "type": "string" } } } }
+    }
+  }
+}
